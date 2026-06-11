@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    restart: always
+    ports:
+      - "9100:9100"
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor
+    restart: always
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_NUM_PARALLEL=1 # Força a processar 1 requisição por vez (protege a CPU)
+      - OLLAMA_MAX_QUEUE=5   # Permite até 20 alunos na fila de espera
+      - OLLAMA_KEEP_ALIVE=2h
+    volumes:
+      - ollama_data:/root/.ollama
+
+#  open-webui:
+ #   image: ghcr.io/open-webui/open-webui:main
+  #  container_name: open-webui
+   # restart: always
+    #ports:
+     # - "3000:8080"
+   # environment:
+    #  - OLLAMA_BASE_URL=http://ollama:11434
+     # - WEBUI_SECRET_KEY=senha_super_segura_mude_aqui
+   # volumes:
+    #  - open-webui_data:/app/backend/data
+   # depends_on:
+    #  - ollama
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - OLLAMA_HOST=http://ollama:11434
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - ollama
+
+volumes:
+  ollama_data:
+  open-webui_data:
+  n8n_data:
